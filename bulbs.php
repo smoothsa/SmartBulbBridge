@@ -270,6 +270,16 @@ if ($matterMsg) echo '<div class="alert alert-info">' . htmlspecialchars($matter
   <?php if ($matterStatus && ($matterStatus['state'] ?? '') === 'error') echo '<div class="alert alert-warning">' . htmlspecialchars($matterStatus['message'] ?? 'Pairing failed.') . '</div>'; ?>
   <?php if ($matterStatus && ($matterStatus['state'] ?? '') === 'done') echo '<div class="alert alert-success">' . htmlspecialchars($matterStatus['message'] ?? 'Paired.') . '</div>'; ?>
   <p>Matter controller: <b><?= htmlspecialchars($mInfo['server'] ?? 'running') ?></b></p>
+  <?php if (count($cfgMatter) > 0) { $mAll = []; foreach ($mInfo['nodes'] ?? [] as $n) { $mAll[$n['node_id']] = $n; } ?>
+    <p>Your Matter bulbs, as the controller sees them:
+    <?php foreach ($cfgMatter as $id) { $n = $mAll[$id] ?? null;
+        if ($n === null) { $t = 'not known to the controller'; $c = '#b45309'; }
+        elseif ($n['available'] === true) { $t = 'reachable'; $c = '#15803d'; }
+        elseif ($n['available'] === false) { $t = 'NOT REACHABLE (offline or out of Wi-Fi range)'; $c = '#b91c1c'; }
+        else { $t = 'status unknown'; $c = '#6b7280'; } ?>
+      <br>Node <?= (int)$id ?>: <span style="color:<?= $c ?>"><b><?= $t ?></b></span>
+    <?php } ?></p>
+  <?php } ?>
   <?php $mNew = array_values(array_filter($mInfo['nodes'] ?? [], function ($n) use ($cfgMatter) { return !in_array($n['node_id'], $cfgMatter, true); })); ?>
   <?php if (count($mNew) > 0) { ?>
     <p>Paired bulbs that are not in the table above yet:</p>

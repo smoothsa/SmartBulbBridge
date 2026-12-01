@@ -68,6 +68,7 @@ class MatterSender:
 
     def __init__(self, url):
         self.url, self.ws, self.pending = url, None, {}
+        self.on = set()   # nodes we already turned on: skips one command per color change
         self.lock, self.sem = asyncio.Lock(), asyncio.Semaphore(MATTER_CONCURRENCY)
 
     async def _connect(self):
@@ -92,7 +93,8 @@ class MatterSender:
                 fut = self.pending.pop(m.get("message_id"), None) if isinstance(m, dict) else None
                 if fut and not fut.done():
                     if "error_code" in m:
-                        fut.set_exception(RuntimeError(f"matter error {m['error_code']}"))
+                        why = str(m.get("details") or "")[:100]
+                        fut.set_exception(RuntimeError(f"matter error {m['error_code']}" + (f": {why}" if why else "")))
                     else:
                         fut.set_result(m.get("result"))
         except Exception:
@@ -120,15 +122,25 @@ class MatterSender:
 
     async def __call__(self, bulb, rgb):
         async with self.sem:
-            if rgb == (0, 0, 0):
-                return await self._cmd(bulb, 6, "Off")
-            h, s, v = colorsys.rgb_to_hsv(*(x / 255 for x in rgb))
-            opts = {"transitionTime": 0, "optionsMask": 0, "optionsOverride": 0}
-            await self._cmd(bulb, 6, "On")
-            await self._cmd(bulb, 768, "MoveToHueAndSaturation",
-                            {"hue": round(h * 254), "saturation": round(s * 254), **opts})
-            return await self._cmd(bulb, 8, "MoveToLevelWithOnOff",
-                                   {"level": max(1, round(v * 254)), **opts})
+            node = bulb["node_id"]
+            try:
+                if rgb == (0, 0, 0):
+                    result = await self._cmd(bulb, 6, "Off")
+                    self.on.discard(node)
+                    return result
+                h, s, v = colorsys.rgb_to_hsv(*(x / 255 for x in rgb))
+                opts = {"transitionTime": 0, "optionsMask": 0, "optionsOverride": 0}
+                if node not in self.on:
+                    await self._cmd(bulb, 6, "On")
+                await self._cmd(bulb, 768, "MoveToHueAndSaturation",
+                                {"hue": round(h * 254), "saturation": round(s * 254), **opts})
+                result = await self._cmd(bulb, 8, "MoveToLevelWithOnOff",
+                                         {"level": max(1, round(v * 254)), **opts})
+                self.on.add(node)
+                return result
+            except Exception:
+                self.on.discard(node)     # unknown state: send On again next time
+                raise
 
 
 class CyncSender:

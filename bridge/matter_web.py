@@ -57,7 +57,8 @@ def parse_nodes(raw) -> list[dict]:
         if attrs and endpoint is None:
             continue                                            # has attributes but no color control
         name = attrs.get("0/40/5") or attrs.get("0/40/3") or f"Matter node {n['node_id']}"
-        out.append({"node_id": n["node_id"], "name": str(name)[:40], "endpoint_id": endpoint or 1})
+        out.append({"node_id": n["node_id"], "name": str(name)[:40], "endpoint_id": endpoint or 1,
+                    "available": n.get("available") if isinstance(n.get("available"), bool) else None})
     return out
 
 

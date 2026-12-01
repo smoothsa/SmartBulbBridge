@@ -47,7 +47,7 @@ class MatterWebTests(unittest.IsolatedAsyncioTestCase):
     async def test_nodes_lists_color_lights_only(self):
         script = {"greeting": {"sdk_version": "matter-server/1.5.5", "bluetooth_enabled": True, "wifi_credentials_set": True},
                   "replies": {"get_nodes": {"result": [
-                      {"node_id": 5, "attributes": {"1/768/0": 1, "0/40/3": "A19 RGBTW"}},
+                      {"node_id": 5, "available": True, "attributes": {"1/768/0": 1, "0/40/3": "A19 RGBTW"}},
                       {"node_id": 6, "attributes": {"2/768/0": 1, "0/40/5": "Porch"}},
                       {"node_id": 7, "attributes": {"1/6/0": True}},            # plug: no color control
                       {"node_id": "x"}]}}}
@@ -57,6 +57,7 @@ class MatterWebTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(st["ok"]); self.assertTrue(st["bluetooth"])
         self.assertEqual([(n["node_id"], n["name"], n["endpoint_id"]) for n in st["nodes"]],
                          [(5, "A19 RGBTW", 1), (6, "Porch", 2)])
+        self.assertEqual([n["available"] for n in st["nodes"]], [True, None])
 
     async def test_nodes_server_down(self):
         install({"greeting": {}, "replies": {}}, fail=True)

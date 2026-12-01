@@ -228,5 +228,35 @@ class WizDiscover(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wd.discover(["127.0.0.1"], wait=0.3, port=1), [])
 
 
+class MatterSenderTests(unittest.IsolatedAsyncioTestCase):
+    def _sender(self, fail_on=None):
+        s = bb.MatterSender("ws://x")
+        s.calls = []
+        async def fake(bulb, cluster, name, payload=None):
+            s.calls.append(name)
+            if name == fail_on: raise RuntimeError("matter error 0: boom")
+            return "ok"
+        s._cmd = fake
+        return s
+
+    async def test_on_sent_once_then_skipped(self):
+        s, b = self._sender(), {"node_id": 5, "endpoint_id": 1}
+        await s(b, (255, 0, 0)); await s(b, (0, 255, 0))
+        self.assertEqual(s.calls, ["On", "MoveToHueAndSaturation", "MoveToLevelWithOnOff",
+                                   "MoveToHueAndSaturation", "MoveToLevelWithOnOff"])
+
+    async def test_off_then_color_sends_on_again(self):
+        s, b = self._sender(), {"node_id": 5, "endpoint_id": 1}
+        await s(b, (255, 0, 0)); await s(b, (0, 0, 0)); s.calls.clear(); await s(b, (0, 0, 255))
+        self.assertEqual(s.calls[0], "On")
+
+    async def test_failure_forgets_on_state(self):
+        s, b = self._sender(fail_on="MoveToLevelWithOnOff"), {"node_id": 5, "endpoint_id": 1}
+        with self.assertRaises(RuntimeError): await s(b, (255, 0, 0))
+        s.calls.clear()
+        with self.assertRaises(RuntimeError): await s(b, (255, 0, 0))
+        self.assertEqual(s.calls[0], "On")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

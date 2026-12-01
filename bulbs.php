@@ -320,7 +320,7 @@ function addRow(b) {
    <td><select class=pr><option value=wiz>WiZ</option><option value=matter>Matter</option><option value=cync>Cync</option></select></td>
    <td><input class=ch type=number min=1 style="width:90px" value="${b.channel||nextChannel()}"></td>
    <td><input class=id size=16 value="${id||''}"></td>
-   <td>${s && s.rgb ? 'rgb('+s.rgb+')' : ''}${s && s.fail ? ' ⚠ '+s.last_error : ''}</td>
+   <td>${s && s.rgb ? 'rgb('+s.rgb+')' : ''}${s && s.failing ? ' ⚠ '+s.last_error : (s && s.fail ? ' <small style="color:#888">('+s.fail+' earlier errors, working now)</small>' : '')}</td>
    <td><button class=buttons onclick="this.closest('tr').remove()">Remove</button></td>`;
   tr.querySelector('.pr').value = b.protocol;
   document.querySelector('#t tbody').appendChild(tr);

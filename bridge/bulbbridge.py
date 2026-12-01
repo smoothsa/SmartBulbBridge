@@ -175,6 +175,7 @@ class Slot:
         self.sent_at, self.event = 0.0, asyncio.Event()
         self.ok = self.fail = 0
         self.last_error = ""
+        self.failing = False   # True while the most recent send failed
 
 
 class Bridge:
@@ -241,8 +242,10 @@ class Bridge:
                 s.delivered, s.sent_at, backoff = rgb, time.monotonic(), 0.5
                 s.ok += 1
                 s.first_fail = None
+                s.failing = False
             except Exception as e:
                 s.fail += 1
+                s.failing = True
                 s.last_error = f"{type(e).__name__}: {e}"[:200]
                 now = time.monotonic()
                 if getattr(s, "first_fail", None) is None:
@@ -264,7 +267,8 @@ class Bridge:
         return {"time": time.time(), "packets": self.packets, "bad_packets": self.bad_packets,
                 "bulbs": [{"name": s.bulb["name"], "protocol": s.bulb["protocol"],
                            "channel": s.bulb["channel"], "rgb": s.delivered,
-                           "ok": s.ok, "fail": s.fail, "last_error": s.last_error}
+                           "ok": s.ok, "fail": s.fail, "failing": s.failing,
+                           "last_error": s.last_error}
                           for s in self.slots]}
 
     async def start(self, host="127.0.0.1"):

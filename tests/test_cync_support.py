@@ -337,13 +337,11 @@ if __name__ == '__main__':
     unittest.main()
 
 class ExitPolicyTests(unittest.TestCase):
-    def test_cync_unit_disables_restart_after_email_challenge(self):
-        # The FPP installer installs a disabled Cync unit with a controlled
-        # no-restart exit status for interactive email-code challenges.
+    def test_worker_exits_78_after_email_challenge(self):
+        # The bridge starts the worker itself; status 78 tells it that an
+        # interactive email-code sign-in is needed instead of restarting.
         src = Path(__file__).resolve().parents[1]
-        install = (src/'scripts/fpp_install.sh').read_text()
-        self.assertIn('RestartPreventExitStatus=78', install)
-        entry=(src/'deployment/cync_worker_entry.py').read_text()
+        entry = (src/'bridge/cync_worker_entry.py').read_text()
         self.assertIn('return 78', entry)
 
     def test_provider_sets_reauthentication_event(self):
